@@ -2,4 +2,6 @@
 <resources>
     <string name="landscape_player_layout">Landscape player layout</string>
     <string name="landscape_player_layout_description">Improves the YouTube Music player layout for wide screens.</string>
+    <string name="playlist_download_share_resolver">Playlist download share resolver</string>
+    <string name="playlist_download_share_resolver_description">Uses the playlist ID returned by YouTube Music Share when the download command omits it.</string>
 </resources>

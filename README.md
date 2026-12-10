@@ -6,7 +6,7 @@
 
 # Povloper Reseam patches
 
-Personal Reseam patch bundle. Patches are grouped by app under `apps/<app>/patch/`; new apps get their own module. The bundle currently contains one YouTube Music landscape player patch.
+Personal Reseam patch bundle. Patches are grouped by app under `apps/<app>/patch/`; new apps get their own module. The bundle currently contains two YouTube Music patches.
 
 ## Patches
 
@@ -18,6 +18,7 @@ Personal Reseam patch bundle. Patches are grouped by app under `apps/<app>/patch
 | Patch | Description | Target version |
 |:--|:--|:--|
 | `Landscape player layout` | Improves the YouTube Music player layout for wide screens. | 9.15.51 |
+| `Playlist download share resolver` | Supplies the playlist ID from the Share endpoint when the native download command omits it. Requires Anddea RVX patches v5.0.0-dev.2 with Native downloads enabled. | 9.15.51 |
 </details>
 
 <!-- patches:end -->
