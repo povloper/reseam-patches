@@ -14,7 +14,7 @@
 
 - `apps/youtube-music/patch/` contains only the landscape player layout patch.
 - It targets only YouTube Music 9.15.51 (`com.google.android.apps.youtube.music`); it does not rename packages or add the clone's identity. Keep the compatibility pin at 9.15.51 unless the user asks to expand it.
-- Keep this patch's behavior focused on the player layout: show square artwork below the top controls in landscape, place the title and artist beneath it, keep the collapse and overflow controls at opposite ends, hide the audio/video switch and action row, and remove the queue header while retaining the track list.
+- Keep this patch's behavior focused on the player layout: in landscape, show square artwork below the top controls and place the title and artist beneath it; in portrait, leave artwork sizing to YouTube Music and place the title and artist below the artwork. Keep the collapse and overflow controls at opposite ends, hide the audio/video switch and action row, and remove the queue header while retaining the track list.
 - Runtime target discovery must use semantic Reseam fingerprints. Do not hardcode obfuscated class or method names.
 - Keep helpers local to the patch until another app patch needs them, then move genuinely shared logic into a shared module.
 

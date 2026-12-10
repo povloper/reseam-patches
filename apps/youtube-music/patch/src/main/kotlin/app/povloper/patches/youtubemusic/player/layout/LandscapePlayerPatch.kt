@@ -12,6 +12,7 @@ private const val PLAYER_METADATA_GAP_DP = 6f
 private const val PLAYER_OVERFLOW_END_MARGIN_DP = 24f
 private const val PLAYER_TITLE_SIZE_SP = 16f
 private const val PLAYER_ARTIST_SIZE_SP = 12f
+private const val PORTRAIT_METADATA_GAP_DP = 12f
 private const val PORTRAIT_TITLE_SIZE_SP = 24f
 private const val PORTRAIT_ARTIST_SIZE_SP = 16f
 private val queueHeaderLayouts = listOf("queue_page_header", "santana_queue_page_header")
@@ -311,16 +312,7 @@ private fun CodeScope.restorePortraitPlayerLayout(
     playerTopControlsId: Int,
     contextualMenuId: Int,
 ) {
-    val artwork = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(artworkId))
-    whenNotNull(artwork) {
-        val params = artwork.callVirtual("Landroid/view/View;", "getLayoutParams", "()Landroid/view/ViewGroup\$LayoutParams;")
-        whenNotNull(params) {
-            params.set(field("Landroid/view/ViewGroup\$LayoutParams;", "width", "I"), int(0))
-            params.set(field("Landroid/view/ViewGroup\$LayoutParams;", "height", "I"), int(0))
-            artwork.callVirtual("Landroid/view/View;", "setLayoutParams", "(Landroid/view/ViewGroup\$LayoutParams;)V", params)
-        }
-        call(playerViewPositionFingerprint, artwork, int(0), int(0))
-    }
+    // Let YouTube Music's own layout and transition code size and position the portrait artwork.
     val topControls = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(playerTopControlsId))
     whenNotNull(topControls) {
         val params = topControls.callVirtual("Landroid/view/View;", "getLayoutParams", "()Landroid/view/ViewGroup\$LayoutParams;")
@@ -343,14 +335,41 @@ private fun CodeScope.restorePortraitPlayerLayout(
             contextualMenu.callVirtual("Landroid/view/View;", "getTop", "()I"),
         )
     }
+    val artwork = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(artworkId))
     val currentSong = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(currentSongId))
-    whenNotNull(currentSong) {
-        call(
-            playerViewPositionFingerprint,
-            currentSong,
-            currentSong.callVirtual("Landroid/view/View;", "getLeft", "()I"),
-            currentSong.callVirtual("Landroid/view/View;", "getTop", "()I"),
-        )
+    whenNotNull(artwork) {
+        whenNotNull(currentSong) {
+            val metrics = artwork.callVirtual("Landroid/view/View;", "getContext", "()Landroid/content/Context;")
+                .callVirtual("Landroid/content/Context;", "getResources", "()Landroid/content/res/Resources;")
+                .callVirtual("Landroid/content/res/Resources;", "getDisplayMetrics", "()Landroid/util/DisplayMetrics;")
+            val metadataGapPx = callStatic(
+                "Ljava/lang/Math;",
+                "round",
+                "(F)I",
+                callStatic(
+                    "Landroid/util/TypedValue;",
+                    "applyDimension",
+                    "(IFLandroid/util/DisplayMetrics;)F",
+                    int(1),
+                    float(PORTRAIT_METADATA_GAP_DP),
+                    metrics,
+                ),
+            )
+            val artworkTranslationY = callStatic(
+                "Ljava/lang/Math;",
+                "round",
+                "(F)I",
+                artwork.callVirtual("Landroid/view/View;", "getTranslationY", "()F"),
+            )
+            val metadataTop = artwork.callVirtual("Landroid/view/View;", "getBottom", "()I") +
+                artworkTranslationY + metadataGapPx
+            call(
+                playerViewPositionFingerprint,
+                currentSong,
+                currentSong.callVirtual("Landroid/view/View;", "getLeft", "()I"),
+                metadataTop,
+            )
+        }
     }
     setTextSize(playerLayout, titleId, PORTRAIT_TITLE_SIZE_SP)
     setTextSize(playerLayout, artistId, PORTRAIT_ARTIST_SIZE_SP)
