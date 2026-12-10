@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="landscape_player_layout">Landscape player layout</string>
+    <string name="landscape_player_layout_description">Improves the YouTube Music player layout for wide screens.</string>
+</resources>

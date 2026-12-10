@@ -1,0 +1,6 @@
+[bundle]
+name = "povloper-reseam-patches"
+author = "povloper"
+description = "Custom patches for YouTube Music and other Android apps"
+license = "GPL-3.0"
+format_version = 1
