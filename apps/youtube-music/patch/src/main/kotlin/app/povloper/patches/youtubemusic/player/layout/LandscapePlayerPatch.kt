@@ -5,12 +5,16 @@ package app.povloper.patches.youtubemusic.player.layout
 import app.reseam.patch.*
 import app.povloper.patches.youtubemusic.YoutubeMusicPatchStrings
 
-private const val PLAYER_LAYOUT = "watch_while_layout"
-private const val PLAYER_CONTROLS_LAYOUT = "music_controls_overlay"
 private const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
-private const val PLAYER_ARTWORK_SIZE_DP = 140f
-private const val PLAYER_ARTWORK_TOP_DP = 24f
-private const val PLAYER_TITLE_TRANSLATION_DP = 140
+private const val PLAYER_ARTWORK_SIZE_DP = 120f
+private const val PLAYER_ARTWORK_TOP_ADJUSTMENT_DP = -32f
+private const val PLAYER_METADATA_GAP_DP = 6f
+private const val PLAYER_OVERFLOW_END_MARGIN_DP = 24f
+private const val PLAYER_TITLE_SIZE_SP = 16f
+private const val PLAYER_ARTIST_SIZE_SP = 12f
+private const val PORTRAIT_TITLE_SIZE_SP = 24f
+private const val PORTRAIT_ARTIST_SIZE_SP = 16f
+private val queueHeaderLayouts = listOf("queue_page_header", "santana_queue_page_header")
 
 val landscapePlayerLayout = patch(YoutubeMusicPatchStrings.landscapePlayerLayout) {
     description(YoutubeMusicPatchStrings.landscapePlayerLayoutDescription)
@@ -22,11 +26,11 @@ val landscapePlayerLayout = patch(YoutubeMusicPatchStrings.landscapePlayerLayout
         val artistId = checkNotNull(resources.id("id", "artist")) { "Missing player artist ID" }
         val currentSongId = checkNotNull(resources.id("id", "current_song_view")) { "Missing current song row ID" }
         val actionBarId = checkNotNull(resources.id("id", "video_action_bar")) { "Missing player action row ID" }
-        val collapseButtonId = checkNotNull(resources.id("id", "player_collapse_button")) {
-            "Missing player collapse button ID"
-        }
         val contextualMenuId = checkNotNull(resources.id("id", "contextual_menu")) {
             "Missing player overflow menu ID"
+        }
+        val playerTopControlsId = checkNotNull(resources.id("id", "player_top_controls")) {
+            "Missing player top controls ID"
         }
         val watchFragmentContainerId = checkNotNull(resources.id("id", "watch_fragment_container")) {
             "Missing player artwork container ID"
@@ -36,100 +40,88 @@ val landscapePlayerLayout = patch(YoutubeMusicPatchStrings.landscapePlayerLayout
         val watchWhileLayoutOnLayout = watchWhileLayout.method("onLayout") {
             params("Z", "I", "I", "I", "I")
         }
-        val paths = resources.paths("layout", PLAYER_LAYOUT)
-        check(paths.isNotEmpty()) { "Missing required layout: layout/$PLAYER_LAYOUT" }
-        val component = checkNotNull(resources.owningComponent("layout", PLAYER_LAYOUT)) {
-            "No component defines layout/$PLAYER_LAYOUT"
-        }
-
-        paths.forEach { path ->
-            files.component(component).editXml(path) {
-                val title = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == titleId }
-                    ?: error("Missing or ambiguous player title in $path")
-                val artist = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == artistId }
-                    ?: error("Missing or ambiguous player artist in $path")
-                val actionBar = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == actionBarId }
-                    ?: error("Missing or ambiguous player action row in $path")
-                val watchFragmentContainer = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == watchFragmentContainerId }
-                    ?: error("Missing or ambiguous player artwork container in $path")
-                val switch = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == switchId }
-                    ?: error("Missing or ambiguous audio/video switch in $path")
-                val currentSong = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == currentSongId }
-                    ?: error("Missing or ambiguous current song row in $path")
-                val collapseButton = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == collapseButtonId }
-                    ?: error("Missing or ambiguous player collapse button in $path")
-                val controlRow = checkNotNull(collapseButton.parent) { "Missing player control row in $path" }
-                check(controlRow.children.any { resourceRef(it["android:id"].orEmpty()) == contextualMenuId }) {
-                    "Player overflow menu is not in the collapse button row in $path"
+        queueHeaderLayouts.forEach { layoutName ->
+            val paths = resources.paths("layout", layoutName)
+            check(paths.isNotEmpty()) { "Missing required queue header layout: layout/$layoutName" }
+            val queueComponent = checkNotNull(resources.owningComponent("layout", layoutName)) {
+                "No component defines layout/$layoutName"
+            }
+            paths.forEach { path ->
+                files.component(queueComponent).editXml(path) {
+                    root["android:visibility"] = "gone"
                 }
-                val flexibleSpace = controlRow.children.singleOrNull { it.tag == "Space" }
-                    ?: error("Missing or ambiguous flexible spacer in the player control row in $path")
-
-                title["android:textSize"] = "20sp"
-                artist["android:textSize"] = "14sp"
-                currentSong["android:translationY"] = "${PLAYER_TITLE_TRANSLATION_DP}dp"
-                flexibleSpace["android:layout_width"] = "0dp"
-                flexibleSpace["android:layout_weight"] = "1"
-                // The player resets visibility while binding the action buttons. Keep the
-                // container at zero height so that reset cannot make the row reappear.
-                actionBar["android:layout_height"] = "0dp"
-                actionBar["android:visibility"] = "gone"
-                watchFragmentContainer["android:layout_width"] = "${PLAYER_ARTWORK_SIZE_DP}dp"
-                watchFragmentContainer["android:layout_height"] = "${PLAYER_ARTWORK_SIZE_DP}dp"
-                watchFragmentContainer["android:layout_gravity"] = "center_horizontal"
-                switch["android:layout_width"] = "0dp"
-                switch["android:layout_height"] = "0dp"
-                switch["android:visibility"] = "gone"
             }
         }
-
-        val controlsPaths = resources.paths("layout", PLAYER_CONTROLS_LAYOUT)
-        check(controlsPaths.isNotEmpty()) { "Missing required layout: layout/$PLAYER_CONTROLS_LAYOUT" }
-        val controlsComponent = checkNotNull(resources.owningComponent("layout", PLAYER_CONTROLS_LAYOUT)) {
-            "No component defines layout/$PLAYER_CONTROLS_LAYOUT"
-        }
-        controlsPaths.forEach { path ->
-            files.component(controlsComponent).editXml(path) {
-                val switch = root.descendants()
-                    .singleOrNull { resourceRef(it["android:id"].orEmpty()) == switchId }
-                    ?: error("Missing or ambiguous audio/video switch in $path")
-                switch["android:layout_width"] = "0dp"
-                switch["android:layout_height"] = "0dp"
-                switch["android:minHeight"] = "0dp"
-                switch["android:visibility"] = "gone"
-            }
-        }
-
         watchWhileLayoutOnLayout.after {
-            enforceLandscapePlayerLayout(thisObject, watchFragmentContainerId.toInt(), currentSongId.toInt())
+            enforceLandscapePlayerLayout(
+                thisObject,
+                watchFragmentContainerId.toInt(),
+                currentSongId.toInt(),
+                titleId.toInt(),
+                artistId.toInt(),
+                actionBarId.toInt(),
+                switchId.toInt(),
+                contextualMenuId.toInt(),
+                playerTopControlsId.toInt(),
+            )
         }
 
         playerArtworkTransitionFingerprint.after {
             val playerLayout = thisObject.fieldOfType(WATCH_WHILE_LAYOUT)
-            enforceLandscapePlayerLayout(playerLayout, watchFragmentContainerId.toInt(), currentSongId.toInt())
+            enforceLandscapePlayerLayout(
+                playerLayout,
+                watchFragmentContainerId.toInt(),
+                currentSongId.toInt(),
+                titleId.toInt(),
+                artistId.toInt(),
+                actionBarId.toInt(),
+                switchId.toInt(),
+                contextualMenuId.toInt(),
+                playerTopControlsId.toInt(),
+            )
         }
 
-        log.info("Landscape player: ${playerArtworkTransitionFingerprint.descriptor} places ${PLAYER_ARTWORK_SIZE_DP}dp artwork ${PLAYER_ARTWORK_TOP_DP}dp below the top and positions the title at ${PLAYER_TITLE_TRANSLATION_DP}dp")
-        log.info("Landscape player: hid the audio/video switch and action row")
+        log.info("Landscape player: ${playerArtworkTransitionFingerprint.descriptor} sizes artwork to ${PLAYER_ARTWORK_SIZE_DP}dp square below the top controls and places the overflow menu at the left pane's right edge")
+        log.info("Landscape player: hid the audio/video switch, action row, and queue header layouts")
     }
 }
 
-private fun XmlElement.descendants(): Sequence<XmlElement> =
-    sequenceOf(this) + children.asSequence().flatMap { it.descendants() }
-
-private fun CodeScope.enforceLandscapePlayerLayout(playerLayout: ValueRef, artworkId: Int, currentSongId: Int) {
+private fun CodeScope.enforceLandscapePlayerLayout(
+    playerLayout: ValueRef,
+    artworkId: Int,
+    currentSongId: Int,
+    titleId: Int,
+    artistId: Int,
+    actionBarId: Int,
+    switchId: Int,
+    contextualMenuId: Int,
+    playerTopControlsId: Int,
+) {
     val context = playerLayout.callVirtual(
         "Landroid/view/View;",
         "getContext",
         "()Landroid/content/Context;",
     )
+    val configuration = context
+        .callVirtual("Landroid/content/Context;", "getResources", "()Landroid/content/res/Resources;")
+        .callVirtual("Landroid/content/res/Resources;", "getConfiguration", "()Landroid/content/res/Configuration;")
+    val orientation = configuration.field(
+        field("Landroid/content/res/Configuration;", "orientation", "I"),
+    )
+    whenNotEqual(orientation, int(2)) {
+        restorePortraitPlayerLayout(
+            playerLayout,
+            artworkId,
+            currentSongId,
+            titleId,
+            artistId,
+            actionBarId,
+            switchId,
+            playerTopControlsId,
+            contextualMenuId,
+        )
+        returnVoid()
+    }
     val metrics = context
         .callVirtual("Landroid/content/Context;", "getResources", "()Landroid/content/res/Resources;")
         .callVirtual("Landroid/content/res/Resources;", "getDisplayMetrics", "()Landroid/util/DisplayMetrics;")
@@ -146,7 +138,7 @@ private fun CodeScope.enforceLandscapePlayerLayout(playerLayout: ValueRef, artwo
             metrics,
         ),
     )
-    val artworkTopPx = callStatic(
+    val artworkGapPx = callStatic(
         "Ljava/lang/Math;",
         "round",
         "(F)I",
@@ -155,10 +147,41 @@ private fun CodeScope.enforceLandscapePlayerLayout(playerLayout: ValueRef, artwo
             "applyDimension",
             "(IFLandroid/util/DisplayMetrics;)F",
             int(1),
-            float(PLAYER_ARTWORK_TOP_DP),
+            float(PLAYER_ARTWORK_TOP_ADJUSTMENT_DP),
             metrics,
         ),
     )
+    val playerTopControls = playerLayout.callVirtual(
+        "Landroid/view/View;",
+        "findViewById",
+        "(I)Landroid/view/View;",
+        int(playerTopControlsId),
+    )
+    whenNotNull(playerTopControls) {
+        val layoutParams = playerTopControls.callVirtual(
+            "Landroid/view/View;",
+            "getLayoutParams",
+            "()Landroid/view/ViewGroup\$LayoutParams;",
+        )
+        whenNotNull(layoutParams) {
+            val halfWidthPx = callStatic("Ljava/lang/Math;", "floorDiv", "(II)I",
+                playerLayout.callVirtual("Landroid/view/View;", "getWidth", "()I"), int(2))
+            layoutParams.set(field("Landroid/view/ViewGroup\$LayoutParams;", "width", "I"), halfWidthPx)
+            playerTopControls.callVirtual(
+                "Landroid/view/View;",
+                "setLayoutParams",
+                "(Landroid/view/ViewGroup\$LayoutParams;)V",
+                layoutParams,
+            )
+        }
+        val controlsRow = playerTopControls
+            .cast("Landroid/view/ViewGroup;")
+            .callVirtual("Landroid/view/ViewGroup;", "getChildAt", "(I)Landroid/view/View;", int(0))
+        whenNotNull(controlsRow) {
+            controlsRow.cast("Landroid/widget/LinearLayout;")
+                .callVirtual("Landroid/widget/LinearLayout;", "setGravity", "(I)V", int(8388627))
+        }
+    }
     val artwork = playerLayout.callVirtual(
         "Landroid/view/View;",
         "findViewById",
@@ -174,16 +197,14 @@ private fun CodeScope.enforceLandscapePlayerLayout(playerLayout: ValueRef, artwo
         whenNotNull(layoutParams) {
             val widthField = field("Landroid/view/ViewGroup\$LayoutParams;", "width", "I")
             val heightField = field("Landroid/view/ViewGroup\$LayoutParams;", "height", "I")
-            whenNotEqual(layoutParams.field(widthField), artworkSizePx) {
-                layoutParams.set(widthField, artworkSizePx)
-                layoutParams.set(heightField, artworkSizePx)
-                artwork.callVirtual(
-                    "Landroid/view/View;",
-                    "setLayoutParams",
-                    "(Landroid/view/ViewGroup\$LayoutParams;)V",
-                    layoutParams,
-                )
-            }
+            layoutParams.set(widthField, artworkSizePx)
+            layoutParams.set(heightField, artworkSizePx)
+        artwork.callVirtual(
+            "Landroid/view/View;",
+            "setLayoutParams",
+            "(Landroid/view/ViewGroup\$LayoutParams;)V",
+            layoutParams,
+        )
         }
             val artworkParent = artwork
                 .callVirtual("Landroid/view/View;", "getParent", "()Landroid/view/ViewParent;")
@@ -195,24 +216,186 @@ private fun CodeScope.enforceLandscapePlayerLayout(playerLayout: ValueRef, artwo
                 artworkParent.callVirtual("Landroid/view/View;", "getWidth", "()I"),
                 int(4),
             ) - callStatic("Ljava/lang/Math;", "floorDiv", "(II)I", artworkSizePx, int(2))
-            call(playerViewPositionFingerprint, artwork, artworkLeft, artworkTopPx)
+            val artworkTop = playerTopControls.callVirtual("Landroid/view/View;", "getBottom", "()I") + artworkGapPx
+            call(playerViewPositionFingerprint, artwork, artworkLeft, artworkTop)
+            val metadataGapPx = callStatic(
+                "Ljava/lang/Math;",
+                "round",
+                "(F)I",
+                callStatic(
+                    "Landroid/util/TypedValue;",
+                    "applyDimension",
+                    "(IFLandroid/util/DisplayMetrics;)F",
+                    int(1),
+                    float(PLAYER_METADATA_GAP_DP),
+                    metrics,
+                ),
+            )
+            val currentSong = playerLayout.callVirtual(
+                "Landroid/view/View;",
+                "findViewById",
+                "(I)Landroid/view/View;",
+                int(currentSongId),
+            )
+            whenNotNull(currentSong) {
+                val metadataTop = artworkTop + artworkSizePx + metadataGapPx
+                call(
+                    playerViewPositionFingerprint,
+                    currentSong,
+                    currentSong.callVirtual("Landroid/view/View;", "getLeft", "()I"),
+                    metadataTop,
+                )
+            }
     }
 
-    val currentSong = playerLayout.callVirtual(
+    setTextSize(playerLayout, titleId, PLAYER_TITLE_SIZE_SP)
+    setTextSize(playerLayout, artistId, PLAYER_ARTIST_SIZE_SP)
+    hideView(playerLayout, actionBarId, false)
+    hideView(playerLayout, switchId, false)
+    alignOverflowMenu(playerLayout, contextualMenuId, playerTopControlsId, metrics)
+}
+
+private fun CodeScope.alignOverflowMenu(
+    parent: ValueRef,
+    contextualMenuId: Int,
+    playerTopControlsId: Int,
+    metrics: ValueRef,
+) {
+    val contextualMenu = parent.callVirtual(
         "Landroid/view/View;",
         "findViewById",
         "(I)Landroid/view/View;",
-        int(currentSongId),
+        int(contextualMenuId),
     )
-    whenNotNull(currentSong) {
-        val titleTranslationPx = callStatic(
-            "Landroid/util/TypedValue;",
-            "applyDimension",
-            "(IFLandroid/util/DisplayMetrics;)F",
-            int(1),
-            float(PLAYER_TITLE_TRANSLATION_DP.toFloat()),
-            metrics,
+    val playerTopControls = parent.callVirtual(
+        "Landroid/view/View;",
+        "findViewById",
+        "(I)Landroid/view/View;",
+        int(playerTopControlsId),
+    )
+    whenNotNull(contextualMenu) {
+        whenNotNull(playerTopControls) {
+            val marginPx = callStatic(
+                "Ljava/lang/Math;",
+                "round",
+                "(F)I",
+                callStatic(
+                    "Landroid/util/TypedValue;",
+                    "applyDimension",
+                    "(IFLandroid/util/DisplayMetrics;)F",
+                    int(1),
+                    float(PLAYER_OVERFLOW_END_MARGIN_DP),
+                    metrics,
+                ),
+            )
+            val menuLeft = playerTopControls.callVirtual("Landroid/view/View;", "getWidth", "()I") -
+                contextualMenu.callVirtual("Landroid/view/View;", "getWidth", "()I") - marginPx
+            call(
+                playerViewPositionFingerprint,
+                contextualMenu,
+                menuLeft,
+                contextualMenu.callVirtual("Landroid/view/View;", "getTop", "()I"),
+            )
+        }
+    }
+}
+
+private fun CodeScope.restorePortraitPlayerLayout(
+    playerLayout: ValueRef,
+    artworkId: Int,
+    currentSongId: Int,
+    titleId: Int,
+    artistId: Int,
+    actionBarId: Int,
+    switchId: Int,
+    playerTopControlsId: Int,
+    contextualMenuId: Int,
+) {
+    val artwork = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(artworkId))
+    whenNotNull(artwork) {
+        val params = artwork.callVirtual("Landroid/view/View;", "getLayoutParams", "()Landroid/view/ViewGroup\$LayoutParams;")
+        whenNotNull(params) {
+            params.set(field("Landroid/view/ViewGroup\$LayoutParams;", "width", "I"), int(0))
+            params.set(field("Landroid/view/ViewGroup\$LayoutParams;", "height", "I"), int(0))
+            artwork.callVirtual("Landroid/view/View;", "setLayoutParams", "(Landroid/view/ViewGroup\$LayoutParams;)V", params)
+        }
+        call(playerViewPositionFingerprint, artwork, int(0), int(0))
+    }
+    val topControls = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(playerTopControlsId))
+    whenNotNull(topControls) {
+        val params = topControls.callVirtual("Landroid/view/View;", "getLayoutParams", "()Landroid/view/ViewGroup\$LayoutParams;")
+        whenNotNull(params) {
+            params.set(field("Landroid/view/ViewGroup\$LayoutParams;", "width", "I"), int(-1))
+            topControls.callVirtual("Landroid/view/View;", "setLayoutParams", "(Landroid/view/ViewGroup\$LayoutParams;)V", params)
+        }
+    }
+    val contextualMenu = playerLayout.callVirtual(
+        "Landroid/view/View;",
+        "findViewById",
+        "(I)Landroid/view/View;",
+        int(contextualMenuId),
+    )
+    whenNotNull(contextualMenu) {
+        call(
+            playerViewPositionFingerprint,
+            contextualMenu,
+            contextualMenu.callVirtual("Landroid/view/View;", "getLeft", "()I"),
+            contextualMenu.callVirtual("Landroid/view/View;", "getTop", "()I"),
         )
-        currentSong.callVirtual("Landroid/view/View;", "setTranslationY", "(F)V", titleTranslationPx)
+    }
+    val currentSong = playerLayout.callVirtual("Landroid/view/View;", "findViewById", "(I)Landroid/view/View;", int(currentSongId))
+    whenNotNull(currentSong) {
+        call(
+            playerViewPositionFingerprint,
+            currentSong,
+            currentSong.callVirtual("Landroid/view/View;", "getLeft", "()I"),
+            currentSong.callVirtual("Landroid/view/View;", "getTop", "()I"),
+        )
+    }
+    setTextSize(playerLayout, titleId, PORTRAIT_TITLE_SIZE_SP)
+    setTextSize(playerLayout, artistId, PORTRAIT_ARTIST_SIZE_SP)
+    hideView(playerLayout, actionBarId, false)
+    hideView(playerLayout, switchId, false)
+}
+
+private fun CodeScope.setTextSize(parent: ValueRef, viewId: Int, sizeSp: Float) {
+    val view = parent.callVirtual(
+        "Landroid/view/View;",
+        "findViewById",
+        "(I)Landroid/view/View;",
+        int(viewId),
+    )
+    whenNotNull(view) {
+        view.cast("Landroid/widget/TextView;")
+            .callVirtual("Landroid/widget/TextView;", "setTextSize", "(IF)V", int(2), float(sizeSp))
+    }
+}
+
+private fun CodeScope.hideView(parent: ValueRef, viewId: Int, collapseHeight: Boolean) {
+    val view = parent.callVirtual(
+        "Landroid/view/View;",
+        "findViewById",
+        "(I)Landroid/view/View;",
+        int(viewId),
+    )
+    whenNotNull(view) {
+        view.callVirtual("Landroid/view/View;", "setVisibility", "(I)V", int(8))
+        if (collapseHeight) {
+            val params = view.callVirtual(
+                "Landroid/view/View;",
+                "getLayoutParams",
+                "()Landroid/view/ViewGroup\$LayoutParams;",
+            )
+            whenNotNull(params) {
+                val heightField = field("Landroid/view/ViewGroup\$LayoutParams;", "height", "I")
+                params.set(heightField, int(0))
+                view.callVirtual(
+                    "Landroid/view/View;",
+                    "setLayoutParams",
+                    "(Landroid/view/ViewGroup\$LayoutParams;)V",
+                    params,
+                )
+            }
+        }
     }
 }
