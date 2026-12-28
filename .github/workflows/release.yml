@@ -32,7 +32,8 @@ jobs:
         run: |
           mkdir -p engine
           version=$(sed -n 's/.*id("app.reseam.workspace") version "\(.*\)".*/\1/p' settings.gradle.kts)
-          curl -fsSL -o engine/reseam https://cdn.reseam.app/engine/v$version/reseam-linux-x64
+          curl -fsSL --retry 3 -o engine/reseam "https://github.com/Reseam/reseam/releases/download/v$version/reseam-linux-x64" || \
+            curl -fsSL --retry 3 -o engine/reseam "https://cdn.reseam.app/engine/v$version/reseam-linux-x64"
           chmod +x engine/reseam
           echo "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" | base64 -d > bundle-signing.key
 
