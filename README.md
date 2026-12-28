@@ -6,19 +6,28 @@
 
 # Povloper Reseam patches
 
-Personal Reseam patch bundle. Patches are grouped by app under `apps/<app>/patch/`; new apps get their own module. The bundle currently contains two YouTube Music patches.
+Personal Reseam patch bundle. Patches are grouped by app under `apps/<app>/patch/`; new apps get their own module. It currently has three YouTube Music patches and one TAaDA test patch.
 
 ## Patches
 
 <!-- patches:start -->
+
+### [fr.sd.taada](https://play.google.com/store/apps/details?id=fr.sd.taada)
+<details>
+
+| Patch | Description | Target version |
+|:--|:--|:--|
+| `Skip license` | Treat TaaDa access as active for local license enforcement testing. | ALL |
+</details>
 
 ### [YouTube Music](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music)
 <details>
 
 | Patch | Description | Target version |
 |:--|:--|:--|
+| `Compact side-card titles` | Reduces oversized titles in YouTube Music side-card rows without changing artwork or other layouts. | ALL |
 | `Landscape player layout` | Improves the YouTube Music player layout for wide screens. | 9.15.51 |
-| `Playlist download share resolver` | Supplies the playlist ID from the Share endpoint when the native download command omits it. Requires Anddea RVX patches v5.0.0-dev.2 with Native downloads enabled. | 9.15.51 |
+| `Playlist download share resolver` | Uses the playlist ID returned by YouTube Music Share when the download command omits it. | 9.15.51 |
 </details>
 
 <!-- patches:end -->

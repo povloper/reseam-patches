@@ -4,4 +4,6 @@
     <string name="landscape_player_layout_description">Improves the YouTube Music player layout for wide screens.</string>
     <string name="playlist_download_share_resolver">Playlist download share resolver</string>
     <string name="playlist_download_share_resolver_description">Uses the playlist ID returned by YouTube Music Share when the download command omits it.</string>
+    <string name="compact_music_side_text">Compact side-card titles</string>
+    <string name="compact_music_side_text_description">Reduces oversized titles in YouTube Music side-card rows without changing artwork or other layouts.</string>
 </resources>
